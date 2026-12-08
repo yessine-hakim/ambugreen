@@ -51,12 +51,21 @@ class PiSettings(BaseModel):
     fps: int
 
 
+class SimulationSettings(BaseModel):
+    tick_hz: int
+    car_speed_px_s: FiniteFloat
+    ambulance_speed_px_s: FiniteFloat
+    car_every_s: FiniteFloat
+    camera_zone_px: FiniteFloat
+
+
 class Settings(BaseSettings):
     model: ModelSettings
     data: DataSettings
     decision: DecisionSettings
     uno: UnoSettings
     pi: PiSettings
+    simulation: SimulationSettings
 
 
 def load_settings(path: Path) -> Settings:

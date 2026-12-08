@@ -24,3 +24,9 @@ uno:
 pi:
   heartbeat_period_s: 0.5
   fps: 10
+simulation:
+  tick_hz: 30
+  car_speed_px_s: 110
+  ambulance_speed_px_s: 150
+  car_every_s: 2.5
+  camera_zone_px: 180
