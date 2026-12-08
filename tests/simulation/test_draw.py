@@ -5,7 +5,16 @@ import pygame
 import pytest
 
 from ambugreen.schema import VehicleKind
-from ambugreen.sim_draw import PANEL_PX, SHADOW_PX, draw_frame, make_view, paint_vehicle
+from ambugreen.sim_draw import (
+    KEY_HELP,
+    PANEL_PX,
+    SHADOW_PX,
+    draw_frame,
+    make_view,
+    paint_vehicle,
+    scenario_keys,
+)
+from ambugreen.sim_scenarios import SCENARIOS
 from ambugreen.sim_world import (
     KIND_LENGTH_PX,
     VEHICLE_WIDTH_PX,
@@ -48,3 +57,11 @@ def test_draw_frame_with_help_and_end_card(
     surface = pygame.Surface((WORLD_PX + PANEL_PX, WORLD_PX))
     draw_frame(surface, world, view, 2.0)
     assert surface.get_at((5, 5)) != pygame.Color(0, 0, 0, 255)
+
+
+def test_scenario_keys_name_every_scenario_in_key_order() -> None:
+    assert scenario_keys() == [(str(key), SCENARIOS[key].name) for key in sorted(SCENARIOS)]
+
+
+def test_help_lists_each_scenario_key() -> None:
+    assert ("3", SCENARIOS[3].name) in KEY_HELP

@@ -10,6 +10,7 @@ import pygame
 
 from ambugreen.schema import Lane, Light, VehicleKind
 from ambugreen.sim_caption import caption
+from ambugreen.sim_scenarios import SCENARIOS
 from ambugreen.sim_world import (
     CENTER_PX,
     KIND_LENGTH_PX,
@@ -47,10 +48,17 @@ INK = (34, 34, 34)
 MUTED = (110, 110, 110)
 LIGHT_RGB = {Light.RED: (230, 51, 51), Light.YELLOW: (245, 190, 30), Light.GREEN: (46, 204, 85)}
 LAMP_OFF = (51, 51, 51)
+SCENARIO_KEYS_Y = 578  # below the stats, at the foot of the panel
+
+
+def scenario_keys() -> list[tuple[str, str]]:
+    """(key, scenario name) pairs, in key order, for the panel and the help card."""
+    return [(str(key), SCENARIOS[key].name) for key in sorted(SCENARIOS)]
+
 
 KEY_HELP: list[tuple[str, str]] = [
     ("A / B", "send an ambulance down lane A / B"),
-    ("1 - 4", "start a scenario"),
+    *scenario_keys(),
     ("SPACE", "pause"),
     ("N", "step one tick while paused"),
     ("+ / -", "speed x0.5, x1, x2, x4"),
@@ -399,9 +407,14 @@ def draw_panel(surface: pygame.Surface, world: World, view: View, now_s: float) 
     surface.blit(line, (x0, y + 22))
     surface.blit(view.font.render(f"Uno phase: {world.uno.phase.name}", True, INK), (x0, y + 48))
     for i, text in enumerate(stat_lines(world, view)):
-        surface.blit(view.font.render(text, True, INK), (x0, y + 90 + i * 24))
-    hint = view.font.render("H: help", True, MUTED)
-    surface.blit(hint, (x0, WORLD_PX - 30))
+        surface.blit(view.font.render(text, True, INK), (x0, y + 84 + i * 22))
+    surface.blit(
+        view.font.render("Scenario keys      H: all keys", True, MUTED), (x0, SCENARIO_KEYS_Y)
+    )
+    for i, (key, name) in enumerate(scenario_keys()):
+        row = SCENARIO_KEYS_Y + 22 + i * 20
+        surface.blit(view.mono_font.render(key, True, INK), (x0, row + 1))
+        surface.blit(view.font.render(name, True, INK), (x0 + 22, row))
 
 
 # ---------------------------------------------------------------- overlays
