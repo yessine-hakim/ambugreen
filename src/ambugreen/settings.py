@@ -28,6 +28,8 @@ class ModelSettings(BaseModel):
 class DataSettings(BaseModel):
     dataset_dir: Path
     labels_csv: Path
+    split_folds: int  # the notebook's StratifiedGroupKFold folds
+    test_folds: int  # folds below this index form the test split
 
 
 class DecisionSettings(BaseModel):

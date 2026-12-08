@@ -9,6 +9,8 @@ model:
 data:
   dataset_dir: data/maquette
   labels_csv: data/labels.csv
+  split_folds: 20
+  test_folds: 3
 decision:
   trigger_threshold: 0.5
   release_threshold: 0.3
