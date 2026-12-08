@@ -1,0 +1,26 @@
+model:
+  input_size: 224
+  alpha: 0.35
+  epochs_head: 10
+  epochs_finetune: 5
+  batch_size: 32
+  seed: 42
+  tflite_path: models/ambulance_mobilenetv2_int8.tflite
+data:
+  dataset_dir: data/maquette
+  labels_csv: data/labels.csv
+decision:
+  trigger_threshold: 0.5
+  release_threshold: 0.3
+  release_after_s: 3
+  cooldown_s: 10
+  confirm_frames: 3
+uno:
+  normal_green_s: 8
+  yellow_s: 3
+  all_red_s: 1
+  max_priority_s: 30
+  heartbeat_timeout_s: 2
+pi:
+  heartbeat_period_s: 0.5
+  fps: 10

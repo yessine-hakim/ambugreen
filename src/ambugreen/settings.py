@@ -1,0 +1,81 @@
+from functools import cache
+from pathlib import Path
+from threading import Lock
+
+import yaml
+from pydantic import BaseModel, FiniteFloat
+from pydantic_settings import BaseSettings
+
+
+@cache
+def project_root() -> Path:
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "pyproject.toml").is_file():
+            return parent
+    raise FileNotFoundError("pyproject.toml not found above the ambugreen package")
+
+
+class ModelSettings(BaseModel):
+    input_size: int
+    alpha: FiniteFloat
+    epochs_head: int
+    epochs_finetune: int
+    batch_size: int
+    seed: int
+    tflite_path: Path
+
+
+class DataSettings(BaseModel):
+    dataset_dir: Path
+    labels_csv: Path
+
+
+class DecisionSettings(BaseModel):
+    trigger_threshold: FiniteFloat
+    release_threshold: FiniteFloat
+    release_after_s: FiniteFloat
+    cooldown_s: FiniteFloat
+    confirm_frames: int
+
+
+class UnoSettings(BaseModel):
+    normal_green_s: FiniteFloat
+    yellow_s: FiniteFloat
+    all_red_s: FiniteFloat
+    max_priority_s: FiniteFloat
+    heartbeat_timeout_s: FiniteFloat
+
+
+class PiSettings(BaseModel):
+    heartbeat_period_s: FiniteFloat
+    fps: int
+
+
+class Settings(BaseSettings):
+    model: ModelSettings
+    data: DataSettings
+    decision: DecisionSettings
+    uno: UnoSettings
+    pi: PiSettings
+
+
+def load_settings(path: Path) -> Settings:
+    return Settings.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+_settings: Settings | None = None
+_lock = Lock()
+
+
+def get_settings() -> Settings:
+    global _settings
+    with _lock:
+        if _settings is None:
+            _settings = load_settings(project_root() / "config" / "ambugreen.yaml")
+        return _settings
+
+
+def reset_settings() -> None:
+    global _settings
+    with _lock:
+        _settings = None
