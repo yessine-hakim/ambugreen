@@ -13,6 +13,33 @@ AmbuGreen : feu vert prioritaire pour les ambulances par TinyML (Raspberry Pi 4 
 | `models/` | the exported int8 model |
 | `simulation/` | earlier 4-way ResNet-18 simulation (kept as is) |
 
+## Model
+
+MobileNetV2 (width 0.35, 224 x 224 input, ImageNet weights) with a 2-class head: ambulance / normal.
+The head is trained for 10 epochs, then the top 20 layers are fine-tuned for 5 epochs. Pixel scaling
+is inside the graph, so the model takes raw RGB pixels. It is exported as a full-int8 TFLite model
+(`models/ambulance_mobilenetv2_int8.tflite`, 629 KB, built-in int8 ops only) for the Raspberry Pi 4.
+
+### Results
+
+Test split: 138 maquette photos the model never trained on (39 ambulance, 99 normal), split
+70 / 15 / 15, stratified and grouped by photo so near-duplicates never cross splits.
+
+| Model | Accuracy | Ambulance precision | Ambulance recall | Normal recall |
+|---|---|---|---|---|
+| Float (Keras) | 95.7% | 0.902 | 0.949 (37/39) | 0.960 |
+| **Int8 (deployed)** | **97.8%** | **1.000** | **0.923 (36/39)** | **1.000 (99/99)** |
+
+- The int8 model gives no false alarms: no normal car is scored as an ambulance.
+- Int8 and float agree on 96.4% of test photos; int8 scoring higher is within noise (about 3 photos).
+- 2.4 ms per image on a PC CPU with one thread; not yet timed on the Pi.
+- A missed frame does not mean a missed ambulance: the Pi confirms after 3 frames in a row at 0.5 or above.
+- Headless 60 s simulation: 3 ambulances served, 0 false greens, 0.6 s mean delay.
+
+Limits: 39 ambulance test photos is small (one photo moves recall by about 2.5 points), every photo
+comes from the maquette, so real cameras and lighting may score differently, and one test photo
+labelled normal shows a toy ambulance.
+
 ## Run
 
 ```powershell
