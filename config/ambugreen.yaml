@@ -6,6 +6,7 @@ model:
   batch_size: 32
   seed: 42
   tflite_path: models/ambulance_mobilenetv2_int8.tflite
+  num_threads: 4
 data:
   dataset_dir: data/maquette
   labels_csv: data/labels.csv

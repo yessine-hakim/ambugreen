@@ -12,6 +12,7 @@ def test_loads_yaml_values() -> None:
     settings = get_settings()
     assert settings.decision.confirm_frames == 3
     assert settings.uno.yellow_s == 3.0
+    assert settings.model.num_threads == 4
 
 
 def test_rejects_nan(tmp_path: Path) -> None:

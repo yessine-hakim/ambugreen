@@ -3,7 +3,7 @@ from pathlib import Path
 from threading import Lock
 
 import yaml
-from pydantic import BaseModel, FiniteFloat
+from pydantic import BaseModel, FiniteFloat, PositiveInt
 from pydantic_settings import BaseSettings
 
 
@@ -23,6 +23,7 @@ class ModelSettings(BaseModel):
     batch_size: int
     seed: int
     tflite_path: Path
+    num_threads: PositiveInt  # interpreter threads: 4 uses every Pi 4 core
 
 
 class DataSettings(BaseModel):

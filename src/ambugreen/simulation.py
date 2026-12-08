@@ -320,7 +320,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--scenario", type=int, choices=sorted(SCENARIOS), default=None)
     args = parser.parse_args(argv)
     settings, root = get_settings(), project_root()
-    scorer = CachedScorer(TfliteClassifier(root / settings.model.tflite_path))
+    scorer = CachedScorer(
+        TfliteClassifier(root / settings.model.tflite_path, settings.model.num_threads)
+    )
     data = settings.data
     split = load_test_split(
         root / data.dataset_dir, settings.model.seed, data.split_folds, data.test_folds

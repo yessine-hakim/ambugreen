@@ -42,3 +42,7 @@ committed int8 model.
 | `R` | reset |
 | `H` | help overlay |
 | `ESC` | quit |
+
+### Raspberry Pi 4
+
+Use 64-bit Raspberry Pi OS. On 64-bit ARM Linux, `uv sync` installs `ai-edge-litert` instead of TensorFlow, and `TfliteClassifier` loads the int8 model with it. `model.num_threads: 4` in `config/ambugreen.yaml` uses all four cores. Camera frames must be RGB: OpenCV gives BGR, so convert them before scoring.
