@@ -1,3 +1,5 @@
+import pytest
+
 from ambugreen.schema import Lane, Light
 from ambugreen.settings import get_settings
 from ambugreen.uno import UnoController
@@ -95,3 +97,26 @@ def test_request_during_all_red_greens_the_requested_lane() -> None:
     rig.run_until(13.0, "HB v=t p=B\n")
     assert rig.at(11.5) == (R, R)
     assert rig.at(12.0) == (R, G)
+
+
+def test_request_at_all_red_end_greens_at_once() -> None:
+    rig = Rig()
+    rig.run_until(12.0)  # all-red after A's yellow ends at 12.0
+    rig.run_until(14.0, "HB v=t p=A\n")  # first line exactly at 12.0
+    assert rig.at(12.0) == (G, R)
+    assert all(rig.at(t / 10)[1] is R for t in range(110, 140))
+
+
+@pytest.mark.parametrize("switch_at_s", [1.0, 3.5, 6.0])  # B clearing, all-red, B green
+def test_green_always_follows_all_red(switch_at_s: float) -> None:
+    rig = Rig()
+    rig.run_until(switch_at_s, "HB v=t p=B\n")
+    rig.run_until(switch_at_s + 2.0)  # Pi silent: heartbeat lost
+    rig.run_until(40.0, "HB v=t p=A\n")  # Pi recovers asking for A
+    previous = rig.at(0.0)
+    for frame in range(1, rig.frame):
+        current = rig.history[frame]
+        for lane in (0, 1):
+            if current[lane] is G and previous[lane] is not G:
+                assert previous == (R, R), (frame / 10, previous, current)
+        previous = current

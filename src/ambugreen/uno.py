@@ -85,8 +85,9 @@ class UnoController:
         if now_s - self.last_heartbeat_s >= self.settings.heartbeat_timeout_s - TIME_EPS_S:
             self._set_request(None)
         self._drop_lost_priority(now_s)
-        self._advance_timer(now_s)
+        # grant before the timer: a request on the tick an all-red ends must not green the other lane
         self._grant_priority(now_s)
+        self._advance_timer(now_s)
 
     def _set_request(self, lane: Lane | None) -> None:
         self.request = lane
