@@ -17,6 +17,7 @@ from ambugreen.exceptions import DatasetError
 from ambugreen.protocol import encode_message
 from ambugreen.schema import Lane, Light, PiMessage, VehicleKind
 from ambugreen.settings import Settings, get_settings
+from ambugreen.sim_scenarios import Scenario
 from ambugreen.uno import UnoController
 
 # Geometry in pixels, shared by movement and drawing (presentation scale, not behaviour to tune).
@@ -87,6 +88,9 @@ class World:
     rng: random.Random
     decider: PriorityDecider
     uno: UnoController
+    scenario: Scenario | None = None
+    car_every_s: float | None = None  # None = no random traffic
+    ambulance_schedule: list[tuple[float, Lane]] = field(default_factory=list)
     model_version: str = "sim"
     vehicles: list[Vehicle] = field(default_factory=list)
     next_car_s: dict[Lane, float] = field(default_factory=dict)
@@ -110,6 +114,7 @@ def make_world(
     normal_images: list[Path],
     seed: int,
     ambulance_every_s: float,
+    scenario: Scenario | None = None,
 ) -> World:
     if not normal_images:
         raise DatasetError("normal_images is empty: the cameras need a normal photo")
@@ -123,11 +128,15 @@ def make_world(
         rng=random.Random(seed),
         decider=PriorityDecider(settings.decision),
         uno=UnoController(settings.uno),
+        scenario=scenario,
+        car_every_s=settings.simulation.car_every_s if scenario is None else scenario.car_every_s,
     )
-    world.next_car_s = {
-        lane: world.rng.uniform(0, settings.simulation.car_every_s) for lane in Lane
-    }
+    world.next_car_s = {lane: first_car_s(world) for lane in Lane}
     world.next_ambulance_s = ambulance_every_s / 2
+    if scenario is not None:
+        world.ambulance_schedule = list(scenario.ambulances)
+        for lane, count in scenario.queues:
+            fill_queue(world, lane, count)
     # with no vehicle in the zone each camera sees its empty road: a fixed normal image
     world.camera_image = {lane: default_image(world, lane) for lane in Lane}
     return world
@@ -136,12 +145,30 @@ def make_world(
 # ---------------------------------------------------------------- traffic
 
 
+def first_car_s(world: World) -> float:
+    if world.car_every_s is None:
+        return float("inf")
+    return world.rng.uniform(0, world.car_every_s)
+
+
+def fill_queue(world: World, lane: Lane, count: int) -> None:
+    s = float(STOP_S)
+    for _ in range(count):
+        car = random_car(world, lane, s)
+        world.vehicles.append(car)
+        s -= car.length + VEHICLE_GAP_PX
+
+
 def spawn_free(world: World, lane: Lane) -> bool:
     # a newcomer's front bumper starts at s = 0, so the vehicle ahead's rear must be a gap past it
     return all(v.s - v.length >= VEHICLE_GAP_PX for v in world.vehicles if v.lane is lane)
 
 
 def schedule_ambulances(world: World, now_s: float) -> None:
+    if world.scenario is not None:
+        while world.ambulance_schedule and world.ambulance_schedule[0][0] <= now_s:
+            world.pending_ambulances.append(world.ambulance_schedule.pop(0)[1])
+        return
     if now_s >= world.next_ambulance_s:
         world.pending_ambulances.append(world.next_ambulance_lane)
         world.next_ambulance_lane = Lane.B if world.next_ambulance_lane is Lane.A else Lane.A
@@ -173,9 +200,9 @@ def spawn_vehicles(world: World, now_s: float) -> None:
                     AMBULANCE_RGB,
                 )
             )
-        elif now_s >= world.next_car_s[lane]:
+        elif world.car_every_s is not None and now_s >= world.next_car_s[lane]:
             world.vehicles.append(random_car(world, lane, 0.0))
-            world.next_car_s[lane] = now_s + world.rng.expovariate(1 / sim.car_every_s)
+            world.next_car_s[lane] = now_s + world.rng.expovariate(1 / world.car_every_s)
 
 
 def front_position(v: Vehicle) -> float:
@@ -281,6 +308,22 @@ def step(world: World, tick: int) -> None:
 
 
 # ---------------------------------------------------------------- results
+
+
+def scenario_finished(world: World) -> bool:
+    """A scenario ends once every scheduled ambulance has been spawned and has left the map."""
+    if world.scenario is None or world.ambulance_schedule or world.pending_ambulances:
+        return False
+    return not any(v.ambulance for v in world.vehicles)
+
+
+def run_headless(world: World, duration_s: float) -> SimReport:
+    hz = world.settings.simulation.tick_hz
+    for tick in range(round(duration_s * hz)):
+        step(world, tick)
+        if scenario_finished(world):
+            break
+    return report(world)
 
 
 def model_tally(world: World) -> tuple[int, int]:
