@@ -1,6 +1,7 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import pygame
 import pytest
 from PIL import Image
 
@@ -24,3 +25,12 @@ def score_by_name(path: Path) -> float:
 def fake_scorer() -> Callable[[Path], float]:
     """A perfect model: ambulance photos score 0.95, normal ones 0.05."""
     return score_by_name
+
+
+@pytest.fixture
+def pygame_ready(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Pygame without a window, so drawing tests run anywhere."""
+    monkeypatch.setenv("SDL_VIDEODRIVER", "dummy")
+    pygame.init()
+    yield
+    pygame.quit()

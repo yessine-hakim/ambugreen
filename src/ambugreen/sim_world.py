@@ -26,7 +26,8 @@ CENTER_PX = WORLD_PX // 2
 ROAD_PX = 70
 VEHICLE_GAP_PX = 14
 VEHICLE_WIDTH_PX = 28
-STOP_S = CENTER_PX - ROAD_PX // 2 - 8  # distance along a lane from its spawn edge to the stop line
+# distance along a lane from its spawn edge to the stop line, leaving room for a crosswalk
+STOP_S = CENTER_PX - ROAD_PX // 2 - 22
 
 KIND_LENGTH_PX: dict[VehicleKind, int] = {
     VehicleKind.SEDAN: 50,
