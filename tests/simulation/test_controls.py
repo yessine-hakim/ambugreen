@@ -1,16 +1,18 @@
 from collections.abc import Callable
 from pathlib import Path
 
+import pygame
 import pytest
 
 from ambugreen.schema import Lane
 from ambugreen.sim_scenarios import SCENARIOS
-from ambugreen.sim_world import step
+from ambugreen.sim_world import SimReport, step
 from ambugreen.simulation import (
     Demo,
     SimConfig,
     change_speed,
     make_demo,
+    on_key,
     request_ambulance,
     reset,
     run_simulation,
@@ -91,3 +93,38 @@ def test_headless_scenario_via_run_simulation(images: Images, fake_scorer: Score
     result = run_simulation(config, fake_scorer, images[0], images[1])
     assert result.ambulances == 1
     assert result.false_greens == 0
+
+
+def finish(demo: Demo) -> None:
+    demo.controls.end_card = SimReport(1, 0, 0.2)
+
+
+def test_end_card_number_key_starts_that_scenario(demo: Demo) -> None:
+    start_scenario(demo, 1)
+    finish(demo)
+    on_key(demo, pygame.K_2)
+    assert demo.controls.end_card is None
+    assert demo.world.scenario is SCENARIOS[2]
+
+
+def test_end_card_reset_replays_same_scenario(demo: Demo) -> None:
+    start_scenario(demo, 3)
+    finish(demo)
+    on_key(demo, pygame.K_r)
+    assert demo.controls.end_card is None
+    assert demo.world.scenario is SCENARIOS[3]
+
+
+def test_end_card_other_key_continues_in_free_play(demo: Demo) -> None:
+    start_scenario(demo, 3)
+    finish(demo)
+    on_key(demo, pygame.K_SPACE)
+    assert demo.controls.end_card is None
+    assert demo.world.scenario is None
+    assert demo.controls.paused is False
+
+
+def test_end_card_escape_quits(demo: Demo) -> None:
+    finish(demo)
+    on_key(demo, pygame.K_ESCAPE)
+    assert demo.controls.running is False

@@ -172,13 +172,22 @@ KEY_ACTIONS: dict[int, Callable[[Demo], None]] = {
 }
 
 
+# Keys that start a run: on the end card they do their own job instead of resuming free play.
+RUN_KEYS = frozenset({pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4, pygame.K_r})
+
+
+def on_end_card_key(demo: Demo, key: int) -> None:
+    if key == pygame.K_ESCAPE:
+        quit_demo(demo)
+    elif key in RUN_KEYS:
+        KEY_ACTIONS[key](demo)
+    else:
+        start_scenario(demo, None)
+
+
 def on_key(demo: Demo, key: int) -> None:
     if demo.controls.end_card is not None:
-        # the end card waits for any key: ESC quits, anything else continues in free play
-        if key == pygame.K_ESCAPE:
-            quit_demo(demo)
-        else:
-            start_scenario(demo, None)
+        on_end_card_key(demo, key)
     elif key in KEY_ACTIONS:
         KEY_ACTIONS[key](demo)
 

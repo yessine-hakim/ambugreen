@@ -29,8 +29,8 @@ def ambulance_in_zone(world: World, lane: Lane) -> None:
         (Phase.PRIO_GREEN, "green for the ambulance"),
         (Phase.PRIO_CLEARING, "clearing lane"),
         (Phase.PRIO_ALL_RED, "all red"),
-        (Phase.PRIO_EXIT_YELLOW, "back to the normal cycle"),
-        (Phase.PRIO_EXIT_ALL_RED, "back to the normal cycle"),
+        (Phase.PRIO_EXIT_YELLOW, "priority over: back to the normal cycle"),
+        (Phase.PRIO_EXIT_ALL_RED, "priority over: back to the normal cycle"),
     ],
 )
 def test_caption_priority_phases(world: World, phase: Phase, expected: str) -> None:
@@ -61,3 +61,9 @@ def test_caption_normal_cycle_names_green_lane(world: World) -> None:
     text = caption(world, 0.0)
     assert "Normal cycle" in text
     assert "lane A" in text
+
+
+def test_caption_exit_never_claims_the_ambulance_got_through(world: World) -> None:
+    # the exit phases also follow the 30 s cap or a dropped request, with the ambulance still waiting
+    world.uno.phase = Phase.PRIO_EXIT_YELLOW
+    assert "through" not in caption(world, 5.0).lower()

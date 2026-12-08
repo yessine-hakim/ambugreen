@@ -68,7 +68,8 @@ def say_prio_all_red(world: World, now_s: float) -> str:
 
 
 def say_exiting(world: World, now_s: float) -> str:
-    return "Ambulance through: back to the normal cycle"
+    # also reached when the 30 s cap expires or the request drops, so claim nothing about the ambulance
+    return "Priority over: back to the normal cycle"
 
 
 def say_cooling(world: World, now_s: float) -> str:
