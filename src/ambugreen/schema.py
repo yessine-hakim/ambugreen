@@ -8,6 +8,14 @@ class Lane(StrEnum):
     B = "B"
 
 
+class VehicleKind(StrEnum):
+    SEDAN = "SEDAN"
+    HATCHBACK = "HATCHBACK"
+    TAXI = "TAXI"
+    VAN = "VAN"
+    AMBULANCE = "AMBULANCE"
+
+
 class Light(StrEnum):
     RED = "RED"
     YELLOW = "YELLOW"
