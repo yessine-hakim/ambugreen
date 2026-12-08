@@ -59,6 +59,10 @@ class SimulationSettings(BaseModel):
     ambulance_speed_px_s: FiniteFloat
     car_every_s: FiniteFloat
     camera_zone_px: FiniteFloat
+    speed_steps: list[FiniteFloat]  # +/- keys step through these speed factors
+    demo_duration_s: FiniteFloat
+    demo_ambulance_every_s: FiniteFloat
+    demo_seed: int
 
 
 class Settings(BaseSettings):

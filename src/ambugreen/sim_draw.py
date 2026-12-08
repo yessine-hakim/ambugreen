@@ -437,7 +437,7 @@ def draw_end_card(surface: pygame.Surface, view: View, result: SimReport) -> Non
     surface.blit(view.big_font.render(title, True, INK), (rect.x + 24, rect.y + 18))
     delay = f"{result.mean_delay_s:.1f} s" if result.mean_delay_s is not None else "-"
     rows = [
-        f"Ambulances served: {result.ambulances}",
+        f"Ambulances seen: {result.ambulances}",
         f"Mean delay: {delay}",
         f"False greens: {result.false_greens}",
         f"Model on test photos: {result.hits} right, {result.misses} wrong",

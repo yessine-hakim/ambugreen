@@ -32,3 +32,7 @@ simulation:
   ambulance_speed_px_s: 150
   car_every_s: 2.5
   camera_zone_px: 180
+  speed_steps: [0.5, 1, 2, 4]
+  demo_duration_s: 3600
+  demo_ambulance_every_s: 30
+  demo_seed: 1
