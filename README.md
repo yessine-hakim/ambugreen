@@ -1,17 +1,30 @@
 # ambugreen
+
 AmbuGreen : feu vert prioritaire pour les ambulances par TinyML (Raspberry Pi 4 + Arduino Uno)
 
-## Layout
+A camera on each lane of a 2-lane crossing feeds a tiny ambulance classifier on a Raspberry Pi 4.
+When an ambulance is confirmed, the Pi tells an Arduino Uno to give its lane a green light.
 
-| Path | What |
-|---|---|
-| `docs/` | vision model design and the implementation plan |
-| `config/ambugreen.yaml` | every threshold and timing (decision, Uno, Pi, model, simulation) |
-| `src/ambugreen/` | `decision.py` (Pi confirm/release), `protocol.py` (serial line), `uno.py` (light state machine), `classifier.py` (int8 TFLite scorer), `curate.py` (dataset), `split.py` (the notebook's test split), `simulation.py` (demo entry point and keys), `sim_world.py` / `sim_scenarios.py` / `sim_caption.py` / `sim_draw.py` (simulation logic, scenarios, caption, drawing) |
-| `data/` | re-labelled toy maquette dataset, see `data/README.md` |
-| `notebooks/ambugreen_mobilenet_simulation.ipynb` | train MobileNetV2, export int8, evaluate, run the simulation |
-| `models/` | the exported int8 model |
-| `simulation/` | earlier 4-way ResNet-18 simulation (kept as is) |
+## Contents
+
+- [How it works](#how-it-works)
+- [Model](#model)
+- [Getting started](#getting-started)
+- [Simulation demo](#simulation-demo)
+- [Raspberry Pi 4](#raspberry-pi-4)
+- [Repository layout](#repository-layout)
+
+## How it works
+
+1. **Camera:** one frame per lane, as RGB pixels.
+2. **Model (Pi):** the int8 MobileNetV2 scores how likely the frame is to show an ambulance.
+3. **Decision (Pi):** a lane is confirmed after 3 frames in a row at 0.5 or above. It is released
+   once the score stays under 0.3 for 3 s, followed by a 10 s cool-down.
+4. **Serial line (Pi → Uno):** `HB v=<model version> p=<A|B|->` names the lane with priority, or none.
+5. **Lights (Uno):** a state machine clears the other lane (yellow, then all red), gives the priority
+   lane green, and returns to the normal cycle through yellow and all red.
+
+Every threshold and timing lives in `config/ambugreen.yaml`.
 
 ## Model
 
@@ -33,22 +46,31 @@ Test split: 138 maquette photos the model never trained on (39 ambulance, 99 nor
 - The int8 model gives no false alarms: no normal car is scored as an ambulance.
 - Int8 and float agree on 96.4% of test photos; int8 scoring higher is within noise (about 3 photos).
 - 2.4 ms per image on a PC CPU with one thread; not yet timed on the Pi.
-- A missed frame does not mean a missed ambulance: the Pi confirms after 3 frames in a row at 0.5 or above.
+- A missed frame does not mean a missed ambulance: the Pi confirms over 3 frames in a row.
 - Headless 60 s simulation: 3 ambulances served, 0 false greens, 0.6 s mean delay.
 
-Limits: 39 ambulance test photos is small (one photo moves recall by about 2.5 points), every photo
-comes from the maquette, so real cameras and lighting may score differently, and one test photo
-labelled normal shows a toy ambulance.
+### Limits
 
-## Run
+- 39 ambulance test photos is small: one photo moves recall by about 2.5 points.
+- Every photo comes from the maquette, so real cameras and lighting may score differently.
+- One test photo labelled normal shows a toy ambulance.
+
+## Getting started
+
+Needs [uv](https://docs.astral.sh/uv/). Run everything from this folder.
 
 ```powershell
 uv sync
 uv run pytest -q
+```
+
+Retrain, export and evaluate the model (writes `models/` and the notebook's outputs):
+
+```powershell
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/ambugreen_mobilenet_simulation.ipynb
 ```
 
-### Simulation demo
+## Simulation demo
 
 ```powershell
 uv run python -m ambugreen.simulation
@@ -57,7 +79,7 @@ uv run python -m ambugreen.simulation --scenario 3
 
 A 2-lane crossing driven by the real Pi decision logic and Uno state machine. Each lane camera shows
 a photo from the notebook's test split (photos the model never trained on), scored live by the
-committed int8 model.
+committed int8 model. The side panel lists the scenario keys; `H` shows them all.
 
 | Key | Action |
 |---|---|
@@ -70,6 +92,27 @@ committed int8 model.
 | `H` | help overlay |
 | `ESC` | quit |
 
-### Raspberry Pi 4
+## Raspberry Pi 4
 
-Use 64-bit Raspberry Pi OS. On 64-bit ARM Linux, `uv sync` installs `ai-edge-litert` instead of TensorFlow, and `TfliteClassifier` loads the int8 model with it. `model.num_threads: 4` in `config/ambugreen.yaml` uses all four cores. Camera frames must be RGB: OpenCV gives BGR, so convert them before scoring.
+- Use 64-bit Raspberry Pi OS.
+- On 64-bit ARM Linux, `uv sync` installs `ai-edge-litert` instead of TensorFlow, and
+  `TfliteClassifier` loads the int8 model with it.
+- `model.num_threads: 4` in `config/ambugreen.yaml` uses all four cores.
+- Camera frames must be RGB: OpenCV gives BGR, so convert them before scoring.
+- The Pi only needs the model and the runtime modules (`classifier`, `decision`, `protocol`,
+  `settings`, `schema`, `exceptions`), not the simulation or the notebook.
+
+## Repository layout
+
+| Path | What |
+|---|---|
+| `config/ambugreen.yaml` | every threshold and timing (decision, Uno, Pi, model, simulation) |
+| `src/ambugreen/` | runtime: `classifier.py` (int8 TFLite scorer), `decision.py` (Pi confirm / release), `protocol.py` (serial line), `uno.py` (light state machine) |
+| | data: `curate.py` (dataset), `split.py` (the notebook's test split) |
+| | simulation: `simulation.py` (entry point and keys), `sim_world.py`, `sim_scenarios.py`, `sim_caption.py`, `sim_draw.py` |
+| `tests/` | one folder per module |
+| `notebooks/ambugreen_mobilenet_simulation.ipynb` | train MobileNetV2, export int8, evaluate, run the simulation |
+| `models/` | the exported int8 model |
+| `data/` | re-labelled toy maquette dataset, see `data/README.md` |
+| `docs/` | vision model design, simulation demo design, and their implementation plans |
+| `simulation/` | earlier 4-way ResNet-18 simulation (kept as is) |
