@@ -49,6 +49,9 @@ INK = (34, 34, 34)
 MUTED = (110, 110, 110)
 LIGHT_RGB = {Light.RED: (230, 51, 51), Light.YELLOW: (245, 190, 30), Light.GREEN: (46, 204, 85)}
 LAMP_OFF = (51, 51, 51)
+BOX_WATCHING = (90, 170, 255)
+BOX_CONFIRMED = (255, 60, 60)
+BOX_COOLING = (170, 170, 170)
 SCENARIO_KEYS_Y = 578  # below the stats, at the foot of the panel
 
 
@@ -287,15 +290,44 @@ def draw_crosswalks(surface: pygame.Surface) -> None:
         pygame.draw.rect(surface, PAINT, (x, CENTER_Y + gap, 5, depth))  # south
 
 
+def camera_box(world: World, lane: Lane) -> pygame.Rect:
+    """The stretch of road the lane's camera sees, up to the stop line."""
+    start = round(zone_start(world))
+    length = STOP_S - start
+    if lane is Lane.A:
+        return pygame.Rect(start, CENTER_Y, length, HALF_ROAD)
+    return pygame.Rect(CENTER_X, WORLD_PX - STOP_S, HALF_ROAD, length)
+
+
 def draw_stop_lines_and_zones(surface: pygame.Surface, world: World) -> None:
-    length = STOP_S - zone_start(world)
-    zone = pygame.Surface((WORLD_PX, WORLD_PX), pygame.SRCALPHA)
-    tint = (90, 170, 255, 45)
-    pygame.draw.rect(zone, tint, (zone_start(world), CENTER_Y, length, HALF_ROAD))  # lane A half
-    pygame.draw.rect(zone, tint, (CENTER_X, WORLD_PX - STOP_S, HALF_ROAD, length))  # lane B half
-    surface.blit(zone, (0, 0))
+    for lane in Lane:
+        box = camera_box(world, lane)
+        tint = pygame.Surface(box.size, pygame.SRCALPHA)
+        tint.fill((*BOX_WATCHING, 45))
+        surface.blit(tint, box)
     pygame.draw.rect(surface, PAINT, (STOP_S, CENTER_Y, 4, HALF_ROAD))
     pygame.draw.rect(surface, PAINT, (CENTER_X, WORLD_PX - STOP_S - 4, HALF_ROAD, 4))
+
+
+def camera_box_colour(world: World, lane: Lane, now_s: float) -> tuple[int, int, int]:
+    tracker = world.decider.trackers[lane]
+    if tracker.confirmed:
+        return BOX_CONFIRMED
+    return BOX_COOLING if tracker.cooldown_until > now_s else BOX_WATCHING
+
+
+def draw_camera_boxes(surface: pygame.Surface, world: World, view: View, now_s: float) -> None:
+    for lane in Lane:
+        box, colour = camera_box(world, lane), camera_box_colour(world, lane, now_s)
+        pygame.draw.rect(surface, colour, box, width=3)
+        text = view.font.render(f"Camera {lane} view", True, (255, 255, 255))
+        plate = text.get_rect().inflate(12, 4)
+        if lane is Lane.A:  # on the grass, clear of the road
+            plate.midtop = (box.centerx, box.bottom + SIDEWALK_PX + 4)
+        else:
+            plate.midright = (box.left - HALF_ROAD - SIDEWALK_PX - 4, box.centery)
+        soft_shadow(surface, plate, 170, 4)
+        surface.blit(text, text.get_rect(center=plate.center))
 
 
 def make_background(world: World) -> pygame.Surface:
@@ -470,6 +502,7 @@ def draw_frame(surface: pygame.Surface, world: World, view: View, now_s: float) 
         view.background = make_background(world)
     surface.blit(view.background, (0, 0))
     draw_lights(surface, world)
+    draw_camera_boxes(surface, world, view, now_s)
     draw_vehicles(surface, world, view)
     draw_caption_bar(surface, world, view, now_s)
     draw_panel(surface, world, view, now_s)
