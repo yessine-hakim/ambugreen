@@ -122,13 +122,59 @@ returns. The LEDs go dark for a moment at the start, because opening the port re
 
 ## Raspberry Pi 4
 
-- Use 64-bit Raspberry Pi OS.
-- On 64-bit ARM Linux, `uv sync` installs `ai-edge-litert` instead of TensorFlow, and
-  `TfliteClassifier` loads the int8 model with it.
-- `model.num_threads: 4` in `config/ambugreen.yaml` uses all four cores.
-- Camera frames must be RGB: OpenCV gives BGR, so convert them before scoring.
-- The Pi only needs the model and the runtime modules (`classifier`, `decision`, `protocol`,
-  `settings`, `schema`, `exceptions`), not the simulation or the notebook.
+The Pi program, `ambugreen.pi`, reads both cameras, scores the pictures and sends the Uno a message
+every half second.
+
+### Install
+
+Use 64-bit Raspberry Pi OS, with [uv](https://docs.astral.sh/uv/) installed. Clone the whole
+repository, because the program needs `config/` and `models/`:
+
+```bash
+git clone https://github.com/yessine-hakim/ambugreen.git /home/pi/ambugreen
+cd /home/pi/ambugreen
+uv sync --no-dev
+sudo usermod -aG dialout,video pi
+```
+
+Log out and back in, then set these under `pi` in `config/ambugreen.yaml`:
+
+- `camera_a`, `camera_b`: a webcam number, or a phone's stream address. `v4l2-ctl --list-devices`
+  lists the webcams: `/dev/video2` is number `2`.
+- `serial_port`: `ls /dev/ttyACM* /dev/ttyUSB*` shows the Uno's port.
+
+Try it by hand, and stop it with Ctrl+C:
+
+```bash
+.venv/bin/python -m ambugreen.pi
+```
+
+Then make it start at boot and restart after a crash. If your user is not `pi`, first replace `pi` in
+`deploy/ambugreen.service` and in the commands above.
+
+```bash
+sudo cp deploy/ambugreen.service /etc/systemd/system/
+sudo systemctl enable --now ambugreen
+journalctl -u ambugreen -f
+```
+
+The last command shows the log: cameras and Uno found or lost, each priority change, and every 10 s the
+speed and both scores. After changing a setting, run `sudo systemctl restart ambugreen`.
+
+On the Pi, `uv sync` installs `ai-edge-litert` instead of TensorFlow. `model.num_threads: 4` uses all
+four cores.
+
+### Hardware checklist
+
+| Check | Do | Expect |
+|---|---|---|
+| 1. Lights alone | Power the Uno with its adapter, Pi unplugged | Lane A green 8 s, yellow 3 s, all red 1 s, then lane B the same |
+| 2. Messages | Stop the service (`sudo systemctl stop ambugreen`) and run the message test from [Arduino Uno](#arduino-uno) | Lane B turns green within about 7 s |
+| 3. Cameras | Start the service, put the toy ambulance on lane A, then on lane B | The log names the right lane and its light turns green |
+| 4. Speed | Read "decisions per second" in the log | About 10. Below that, confirming an ambulance takes longer |
+| 5a. Camera fails | Unplug one camera | The log says it is lost within a few seconds, and the other lane still gets priority. Plug it back: it reconnects |
+| 5b. Cable fails | Unplug the USB cable between Pi and Uno during a priority | After 2 s the lights leave the priority through yellow and return to the normal cycle. Plug it back: the Pi reconnects |
+| 5c. Program fails | `sudo systemctl kill -s KILL ambugreen` | The log shows it starting again, and the lights restart with both lanes red |
 
 ## Repository layout
 
@@ -138,9 +184,12 @@ returns. The LEDs go dark for a moment at the start, because opening the port re
 | `src/ambugreen/` | runtime: `classifier.py` (int8 TFLite scorer), `decision.py` (Pi confirm / release), `protocol.py` (serial line), `uno.py` (light state machine) |
 | | data: `curate.py` (dataset), `split.py` (the notebook's test split) |
 | | simulation: `simulation.py` (entry point and keys), `sim_world.py`, `sim_scenarios.py`, `sim_caption.py`, `sim_draw.py` |
+| | Raspberry Pi: `pi.py` (main loop), `camera.py`, `serial_link.py` |
+| `arduino/ambugreen/` | the Uno sketch: `traffic_rules.h` (`uno.py` in C++), `ambugreen.ino` (pins and serial) |
+| `deploy/ambugreen.service` | starts the Pi program at boot |
 | `tests/` | one folder per module |
 | `notebooks/ambugreen_mobilenet_simulation.ipynb` | train MobileNetV2, export int8, evaluate, run the simulation |
 | `models/` | the exported int8 model |
 | `data/` | re-labelled toy maquette dataset, see `data/README.md` |
-| `docs/` | vision model design, simulation demo design, and their implementation plans |
+| `docs/` | vision model design, simulation demo design, Pi and Arduino design, and their implementation plans |
 | `simulation/` | earlier 4-way ResNet-18 simulation (kept as is) |

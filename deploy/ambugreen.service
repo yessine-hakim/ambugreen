@@ -1,0 +1,13 @@
+[Unit]
+Description=AmbuGreen: ambulance priority on the traffic lights
+StartLimitIntervalSec=0
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/ambugreen
+ExecStart=/home/pi/ambugreen/.venv/bin/python -m ambugreen.pi
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target
