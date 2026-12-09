@@ -38,10 +38,10 @@ pi:
   reconnect_s: 1
 simulation:
   tick_hz: 30
-  car_speed_px_s: 50
-  ambulance_speed_px_s: 70
+  car_speed_px_s: 110
+  ambulance_speed_px_s: 150
   car_every_s: 2.5
-  camera_zone_px: 280  # 4 s of ambulance travel, the time the lights need to switch
+  camera_zone_px: 600  # 4 s of ambulance travel, the time the lights need to switch
   speed_steps: [0.5, 1, 2, 4]
   demo_duration_s: 3600
   demo_ambulance_every_s: 30

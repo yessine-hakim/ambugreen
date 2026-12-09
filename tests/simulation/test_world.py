@@ -7,6 +7,7 @@ from ambugreen.exceptions import DatasetError
 from ambugreen.schema import Lane, VehicleKind
 from ambugreen.sim_world import (
     KIND_LENGTH_PX,
+    STOP_S,
     VEHICLE_GAP_PX,
     Vehicle,
     World,
@@ -59,7 +60,7 @@ def test_queued_vehicles_keep_their_own_length_gap(
 
 def test_stopped_vehicle_is_braking(images: Images, fake_scorer: Callable[[Path], float]) -> None:
     world = quiet_world(images, fake_scorer)
-    stopped = add(world, Lane.B, 150.0, VehicleKind.SEDAN)
+    stopped = add(world, Lane.B, STOP_S - 100.0, VehicleKind.SEDAN)
     moving = add(world, Lane.A, 0.0, VehicleKind.TAXI)
     run(world, 2)
     assert stopped.braking is True

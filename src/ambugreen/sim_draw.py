@@ -12,7 +12,8 @@ from ambugreen.schema import Lane, Light, VehicleKind
 from ambugreen.sim_caption import caption
 from ambugreen.sim_scenarios import SCENARIOS
 from ambugreen.sim_world import (
-    CENTER_PX,
+    CENTER_X,
+    CENTER_Y,
     KIND_LENGTH_PX,
     ROAD_PX,
     STOP_S,
@@ -200,8 +201,8 @@ def vehicle_sprite(view: View, v: Vehicle) -> pygame.Surface:
 def vehicle_topleft(v: Vehicle) -> tuple[float, float]:
     half_w = VEHICLE_WIDTH_PX / 2
     if v.lane is Lane.A:  # front bumper at x = s
-        return v.s - v.length, CENTER_PX + LANE_OFFSET_PX - half_w
-    return CENTER_PX + LANE_OFFSET_PX - half_w, WORLD_PX - v.s  # front bumper at y = WORLD - s
+        return v.s - v.length, CENTER_Y + LANE_OFFSET_PX - half_w
+    return CENTER_X + LANE_OFFSET_PX - half_w, WORLD_PX - v.s  # front bumper at y = WORLD - s
 
 
 def vehicle_centre(v: Vehicle) -> tuple[float, float]:
@@ -232,12 +233,12 @@ def draw_vehicles(surface: pygame.Surface, world: World, view: View) -> None:
 # ---------------------------------------------------------------- scene
 
 
-def quadrants() -> list[pygame.Rect]:
-    """The four city blocks between the roads and their sidewalks."""
+def city_blocks() -> list[pygame.Rect]:
+    """The four city blocks in the corner between the two approach roads."""
     inner = HALF_ROAD + SIDEWALK_PX
-    size = CENTER_PX - inner
-    near = CENTER_PX + inner
-    return [pygame.Rect(x, y, size, size) for x in (0, near) for y in (0, near)]
+    size = (CENTER_X - inner) // 2
+    top = CENTER_Y + inner
+    return [pygame.Rect(x, y, size, size) for x in (0, size) for y in (top, top + size)]
 
 
 def draw_block(surface: pygame.Surface, block: pygame.Rect, index: int) -> None:
@@ -258,46 +259,49 @@ def draw_block(surface: pygame.Surface, block: pygame.Rect, index: int) -> None:
 
 def draw_roads(surface: pygame.Surface) -> None:
     walk = HALF_ROAD + SIDEWALK_PX
-    pygame.draw.rect(surface, SIDEWALK, (0, CENTER_PX - walk, WORLD_PX, 2 * walk))
-    pygame.draw.rect(surface, SIDEWALK, (CENTER_PX - walk, 0, 2 * walk, WORLD_PX))
-    pygame.draw.rect(surface, ASPHALT, (0, CENTER_PX - HALF_ROAD, WORLD_PX, ROAD_PX))
-    pygame.draw.rect(surface, ASPHALT, (CENTER_PX - HALF_ROAD, 0, ROAD_PX, WORLD_PX))
-    for edge in (CENTER_PX - HALF_ROAD - 2, CENTER_PX + HALF_ROAD):  # kerbs, cut at the crossing
-        for start, end in ((0, CENTER_PX - HALF_ROAD), (CENTER_PX + HALF_ROAD, WORLD_PX)):
-            pygame.draw.rect(surface, KERB, (start, edge, end - start, 2))
-            pygame.draw.rect(surface, KERB, (edge, start, 2, end - start))
+    pygame.draw.rect(surface, SIDEWALK, (0, CENTER_Y - walk, WORLD_PX, 2 * walk))
+    pygame.draw.rect(surface, SIDEWALK, (CENTER_X - walk, 0, 2 * walk, WORLD_PX))
+    pygame.draw.rect(surface, ASPHALT, (0, CENTER_Y - HALF_ROAD, WORLD_PX, ROAD_PX))
+    pygame.draw.rect(surface, ASPHALT, (CENTER_X - HALF_ROAD, 0, ROAD_PX, WORLD_PX))
+    for side in (-HALF_ROAD - 2, HALF_ROAD):  # kerbs, cut at the crossing
+        for start, end in ((0, CENTER_X - HALF_ROAD), (CENTER_X + HALF_ROAD, WORLD_PX)):
+            pygame.draw.rect(surface, KERB, (start, CENTER_Y + side, end - start, 2))
+        for start, end in ((0, CENTER_Y - HALF_ROAD), (CENTER_Y + HALF_ROAD, WORLD_PX)):
+            pygame.draw.rect(surface, KERB, (CENTER_X + side, start, 2, end - start))
     for start in range(0, WORLD_PX, 36):  # dashed centre lines outside the crossing box
-        if abs(start + 9 - CENTER_PX) > HALF_ROAD + 30:
-            pygame.draw.rect(surface, PAINT, (start, CENTER_PX - 1, 18, 2))
-            pygame.draw.rect(surface, PAINT, (CENTER_PX - 1, start, 2, 18))
+        if abs(start + 9 - CENTER_X) > HALF_ROAD + 30:
+            pygame.draw.rect(surface, PAINT, (start, CENTER_Y - 1, 18, 2))
+        if abs(start + 9 - CENTER_Y) > HALF_ROAD + 30:
+            pygame.draw.rect(surface, PAINT, (CENTER_X - 1, start, 2, 18))
 
 
 def draw_crosswalks(surface: pygame.Surface) -> None:
     gap = HALF_ROAD + 3  # the crosswalk sits just outside the crossing box
     depth = 15
     for i in range(7):
-        offset = CENTER_PX - HALF_ROAD + 3 + i * 10
-        pygame.draw.rect(surface, PAINT, (CENTER_PX - gap - depth, offset, depth, 5))  # west
-        pygame.draw.rect(surface, PAINT, (CENTER_PX + gap, offset, depth, 5))  # east
-        pygame.draw.rect(surface, PAINT, (offset, CENTER_PX - gap - depth, 5, depth))  # north
-        pygame.draw.rect(surface, PAINT, (offset, CENTER_PX + gap, 5, depth))  # south
+        offset = 3 + i * 10 - HALF_ROAD
+        x, y = CENTER_X + offset, CENTER_Y + offset
+        pygame.draw.rect(surface, PAINT, (CENTER_X - gap - depth, y, depth, 5))  # west
+        pygame.draw.rect(surface, PAINT, (CENTER_X + gap, y, depth, 5))  # east
+        pygame.draw.rect(surface, PAINT, (x, CENTER_Y - gap - depth, 5, depth))  # north
+        pygame.draw.rect(surface, PAINT, (x, CENTER_Y + gap, 5, depth))  # south
 
 
 def draw_stop_lines_and_zones(surface: pygame.Surface, world: World) -> None:
     length = STOP_S - zone_start(world)
     zone = pygame.Surface((WORLD_PX, WORLD_PX), pygame.SRCALPHA)
     tint = (90, 170, 255, 45)
-    pygame.draw.rect(zone, tint, (zone_start(world), CENTER_PX, length, HALF_ROAD))  # lane A half
-    pygame.draw.rect(zone, tint, (CENTER_PX, WORLD_PX - STOP_S, HALF_ROAD, length))  # lane B half
+    pygame.draw.rect(zone, tint, (zone_start(world), CENTER_Y, length, HALF_ROAD))  # lane A half
+    pygame.draw.rect(zone, tint, (CENTER_X, WORLD_PX - STOP_S, HALF_ROAD, length))  # lane B half
     surface.blit(zone, (0, 0))
-    pygame.draw.rect(surface, PAINT, (STOP_S, CENTER_PX, 4, HALF_ROAD))
-    pygame.draw.rect(surface, PAINT, (CENTER_PX, WORLD_PX - STOP_S - 4, HALF_ROAD, 4))
+    pygame.draw.rect(surface, PAINT, (STOP_S, CENTER_Y, 4, HALF_ROAD))
+    pygame.draw.rect(surface, PAINT, (CENTER_X, WORLD_PX - STOP_S - 4, HALF_ROAD, 4))
 
 
 def make_background(world: World) -> pygame.Surface:
     background = pygame.Surface((WORLD_PX, WORLD_PX))
     background.fill(GRASS)
-    for index, block in enumerate(quadrants()):
+    for index, block in enumerate(city_blocks()):
         draw_block(background, block, index)
     draw_roads(background)
     draw_crosswalks(background)
@@ -321,16 +325,16 @@ def draw_light(surface: pygame.Surface, origin: tuple[int, int], lit: Light) -> 
 def draw_lights(surface: pygame.Surface, world: World) -> None:
     lights = world.uno.lights
     # each light stands on the sidewalk to the driver's right, just before the stop line
-    draw_light(surface, (STOP_S - 26, CENTER_PX + HALF_ROAD + 4), lights[Lane.A])
-    draw_light(surface, (CENTER_PX + HALF_ROAD + 4, WORLD_PX - STOP_S + 6), lights[Lane.B])
+    draw_light(surface, (STOP_S - 26, CENTER_Y + HALF_ROAD + 4), lights[Lane.A])
+    draw_light(surface, (CENTER_X + HALF_ROAD + 4, WORLD_PX - STOP_S + 6), lights[Lane.B])
 
 
 def draw_caption_bar(surface: pygame.Surface, world: World, view: View, now_s: float) -> None:
     text = view.font.render(caption(world, now_s), True, (255, 255, 255))
-    bar = pygame.Surface((WORLD_PX - 20, 36), pygame.SRCALPHA)
+    bar = pygame.Surface((CENTER_X - HALF_ROAD - 30, 36), pygame.SRCALPHA)  # above lane A's road
     pygame.draw.rect(bar, (0, 0, 0, 170), bar.get_rect(), border_radius=6)
     bar.blit(text, (14, (36 - text.get_height()) // 2))
-    surface.blit(bar, (10, 10))
+    surface.blit(bar, (10, 6))
 
 
 # ---------------------------------------------------------------- panel

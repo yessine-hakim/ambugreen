@@ -21,13 +21,15 @@ from ambugreen.sim_scenarios import Scenario
 from ambugreen.uno import Phase, UnoController
 
 # Geometry in pixels, shared by movement and drawing (presentation scale, not behaviour to tune).
-WORLD_PX = 700
-CENTER_PX = WORLD_PX // 2
+# The crossing sits in the top-right corner: long approach roads, short exits, a window that fits.
+WORLD_PX = 760
+CENTER_X = 660
+CENTER_Y = WORLD_PX - CENTER_X  # both lanes travel the same distance to the crossing
 ROAD_PX = 70
 VEHICLE_GAP_PX = 14
 VEHICLE_WIDTH_PX = 28
 # distance along a lane from its spawn edge to the stop line, leaving room for a crosswalk
-STOP_S = CENTER_PX - ROAD_PX // 2 - 22
+STOP_S = CENTER_X - ROAD_PX // 2 - 22
 
 KIND_LENGTH_PX: dict[VehicleKind, int] = {
     VehicleKind.SEDAN: 50,
