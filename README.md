@@ -49,8 +49,8 @@ Test split: 138 maquette photos the model never trained on (39 ambulance, 99 nor
 - Int8 and float agree on 96.4% of test photos; int8 scoring higher is within noise (about 3 photos).
 - 2.4 ms per image on a PC CPU with one thread; not yet timed on the Pi.
 - A missed frame does not mean a missed ambulance: the Pi confirms over 3 frames in a row.
-- Headless simulation: 116 of 120 ambulances given priority in an hour, 0 false greens, 1.3 s mean
-  wait for green.
+- Headless simulation: 111 of 120 ambulances given priority in an hour, 0 false greens. The mean wait
+  for green is 1.7 s, counted from when the ambulance enters the camera's view, not from when it stops.
 
 ### Limits
 
@@ -165,6 +165,14 @@ speed and both scores. After changing a setting, run `sudo systemctl restart amb
 On the Pi, `uv sync` installs `ai-edge-litert` instead of TensorFlow. `model.num_threads: 4` uses all
 four cores.
 
+### Camera placement
+
+Each camera must see at least **4 seconds of the toy ambulance's travel** before the stop line, because
+the lights need about that long to switch. To find the distance, time the toy over 1 m: at 10 cm/s,
+4 seconds is 40 cm. The picture must end at the stop line and show only that camera's lane.
+
+A distant toy looks small, so include some far-away ambulances in your training photos.
+
 ### Hardware checklist
 
 | Check | Do | Expect |
@@ -172,6 +180,7 @@ four cores.
 | 1. Lights alone | Power the Uno with its adapter, Pi unplugged | Lane A green 8 s, yellow 3 s, all red 1 s, then lane B the same |
 | 2. Messages | Stop the service (`sudo systemctl stop ambugreen`) and run the message test from [Arduino Uno](#arduino-uno) | Lane B turns green within about 7 s |
 | 3. Cameras | Start the service, put the toy ambulance on lane A, then on lane B | The log names the right lane and its light turns green |
+| 3b. Early detection | While the other lane is green, send the toy ambulance down the road at its normal speed, 5 times per lane | Its light turns green before it reaches the line, or within about 1 s of it. If not, move the camera so it sees further back |
 | 4. Speed | Read "decisions per second" in the log | About 10. Below that, confirming an ambulance takes longer |
 | 5a. Camera fails | Unplug one camera | The log says it is lost within a few seconds, and the other lane still gets priority. Plug it back: it reconnects |
 | 5b. Cable fails | Unplug the USB cable between Pi and Uno during a priority | After 2 s the lights leave the priority through yellow and return to the normal cycle. Plug it back: the Pi reconnects |

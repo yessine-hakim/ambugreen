@@ -4,8 +4,17 @@ from pathlib import Path
 import pytest
 
 from ambugreen.schema import Lane, Light
+from ambugreen.settings import get_settings
 from ambugreen.sim_scenarios import SCENARIOS, Scenario
-from ambugreen.sim_world import World, in_zone, make_world, run_headless, scenario_finished, step
+from ambugreen.sim_world import (
+    STOP_S,
+    World,
+    in_zone,
+    make_world,
+    run_headless,
+    scenario_finished,
+    step,
+)
 from ambugreen.uno import Phase
 
 Images = tuple[list[Path], list[Path]]
@@ -119,3 +128,9 @@ def test_missed_ambulances_are_not_served(images: Images, key: int) -> None:
     assert result.ambulances == len(scenario.ambulances)
     assert result.served == 0
     assert result.mean_delay_s is None
+
+
+def test_cameras_see_ambulances_four_seconds_ahead() -> None:
+    sim = get_settings().simulation
+    assert sim.camera_zone_px / sim.ambulance_speed_px_s >= 4.0
+    assert sim.camera_zone_px <= STOP_S  # the zone fits on the visible road
