@@ -11,6 +11,7 @@ When an ambulance is confirmed, the Pi tells an Arduino Uno to give its lane a g
 - [Model](#model)
 - [Getting started](#getting-started)
 - [Simulation demo](#simulation-demo)
+- [Arduino Uno](#arduino-uno)
 - [Raspberry Pi 4](#raspberry-pi-4)
 - [Repository layout](#repository-layout)
 
@@ -93,6 +94,31 @@ committed int8 model. The side panel lists the scenario keys; `H` shows them all
 | `R` | reset |
 | `H` | help overlay |
 | `ESC` | quit |
+
+## Arduino Uno
+
+Wire one LED per pin. Each LED goes in series with a 220 Ω resistor, and all six share the Uno's GND.
+
+| | Red | Yellow | Green |
+|---|---|---|---|
+| Lane A | 2 | 3 | 4 |
+| Lane B | 5 | 6 | 7 |
+
+Give the Uno its own 9 V adapter. If the Pi's USB cable were its only power, the lights would go dark
+when the cable or the Pi fails, instead of returning to the normal cycle.
+
+To upload, open `arduino/ambugreen/ambugreen.ino` in the Arduino IDE, choose the board "Arduino Uno"
+and its port, and click Upload. Both lanes show red for 1 s, then the normal cycle runs with no Pi.
+
+To test the messages, run this with the Uno's port in place of `COM3` (Windows) or `/dev/ttyACM0` (Pi):
+
+```powershell
+uv run python -c "import serial, time; s = serial.Serial('COM3', 115200); time.sleep(3); [(s.write(b'HB v=test p=B
+'), time.sleep(0.5)) for _ in range(40)]"
+```
+
+Within about 7 s lane B turns green. It stays green until the messages stop, then the normal cycle
+returns. The LEDs go dark for a moment at the start, because opening the port restarts the Uno.
 
 ## Raspberry Pi 4
 
