@@ -4,9 +4,10 @@ from contextlib import contextmanager
 
 import cv2
 import numpy as np
+import pytest
 from PIL import Image
 
-from ambugreen.camera import Camera
+from ambugreen.camera import Camera, open_capture
 
 
 def frame(value: int) -> np.ndarray:
@@ -109,3 +110,37 @@ def test_opencv_error_does_not_kill_the_reader() -> None:
     with running(broken, FakeCapture(frame(4))) as camera:
         wait_for_red(camera, 4)
         assert broken.released
+
+
+class FakeVideoCapture:
+    """Records how OpenCV was asked to open a camera."""
+
+    def __init__(self, *args: object) -> None:
+        self.args = args
+        self.properties: dict[int, float] = {}
+
+    def set(self, prop: int, value: float) -> None:
+        self.properties[prop] = value
+
+
+WEBCAM_PATH = "/dev/v4l/by-path/usb-0:1.2:1.0-video-index0"
+PHONE = "http://192.168.1.20:8080/video"
+
+
+@pytest.mark.parametrize(
+    ("source", "args"), [(2, (2,)), (WEBCAM_PATH, (WEBCAM_PATH, cv2.CAP_V4L2))]
+)
+def test_webcams_open_compressed(
+    source: int | str, args: tuple, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(cv2, "VideoCapture", FakeVideoCapture)
+    capture = open_capture(source)
+    assert capture.args == args
+    assert capture.properties[cv2.CAP_PROP_FOURCC] == cv2.VideoWriter_fourcc(*"MJPG")
+    assert capture.properties[cv2.CAP_PROP_FRAME_WIDTH] == 640
+    assert capture.properties[cv2.CAP_PROP_FRAME_HEIGHT] == 480
+
+
+def test_phones_open_as_streams(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cv2, "VideoCapture", FakeVideoCapture)
+    assert open_capture(PHONE).args[:2] == (PHONE, cv2.CAP_FFMPEG)

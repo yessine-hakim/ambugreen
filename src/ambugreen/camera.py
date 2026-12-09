@@ -14,11 +14,15 @@ log = logging.getLogger(__name__)
 
 
 def open_capture(source: int | str) -> cv2.VideoCapture:
-    if isinstance(source, str):
+    is_webcam_path = isinstance(source, str) and source.startswith("/dev/")
+    if isinstance(source, str) and not is_webcam_path:
         timeouts = [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, cv2.CAP_PROP_READ_TIMEOUT_MSEC]
         params = [value for prop in timeouts for value in (prop, STREAM_TIMEOUT_MS)]
         return cv2.VideoCapture(source, cv2.CAP_FFMPEG, params)
-    capture = cv2.VideoCapture(source)
+    if is_webcam_path:
+        capture = cv2.VideoCapture(source, cv2.CAP_V4L2)
+    else:
+        capture = cv2.VideoCapture(source)
     # MJPG: two uncompressed streams can exceed what one USB bus carries.
     capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
     capture.set(cv2.CAP_PROP_FRAME_WIDTH, 640)

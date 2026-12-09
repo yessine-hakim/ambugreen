@@ -28,7 +28,9 @@ uno:
 pi:
   heartbeat_period_s: 0.5
   fps: 10
-  camera_a: 0  # webcam number, or a phone's stream address such as http://192.168.1.20:8080/video
+  # Webcam number, webcam path (safer, see the README), or phone stream address such as
+  # http://192.168.1.20:8080/video
+  camera_a: 0
   camera_b: 2
   serial_port: /dev/ttyACM0  # clone Unos are often /dev/ttyUSB0
   serial_baud: 115200

@@ -53,7 +53,7 @@ New settings under `pi` in `config/ambugreen.yaml`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `camera_a`, `camera_b` | `0`, `2` | webcam number, or a phone's stream address |
+| `camera_a`, `camera_b` | `0`, `2` | webcam number, webcam path under `/dev/` (one USB socket, so the lanes cannot swap), or a phone's stream address |
 | `serial_port` | `/dev/ttyACM0` | the Uno; clone boards are often `/dev/ttyUSB0` |
 | `serial_baud` | `115200` | must match the sketch |
 | `frame_max_age_s` | `1` | older than this, a camera counts as lost |

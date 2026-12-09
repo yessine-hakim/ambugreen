@@ -53,7 +53,7 @@ class UnoSettings(BaseModel):
 class PiSettings(BaseModel):
     heartbeat_period_s: FiniteFloat
     fps: int
-    camera_a: int | str  # webcam number, or a phone's stream address
+    camera_a: int | str  # webcam number or /dev path, or a phone's stream address
     camera_b: int | str
     serial_port: str
     serial_baud: PositiveInt  # must match Serial.begin in the sketch

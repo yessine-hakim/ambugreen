@@ -113,8 +113,7 @@ and its port, and click Upload. Both lanes show red for 1 s, then the normal cyc
 To test the messages, run this with the Uno's port in place of `COM3` (Windows) or `/dev/ttyACM0` (Pi):
 
 ```powershell
-uv run python -c "import serial, time; s = serial.Serial('COM3', 115200); time.sleep(3); [(s.write(b'HB v=test p=B
-'), time.sleep(0.5)) for _ in range(40)]"
+uv run python -c "import serial, time; s = serial.Serial('COM3', 115200); time.sleep(3); [(s.write(b'HB v=test p=B\n'), time.sleep(0.5)) for _ in range(40)]"
 ```
 
 Within about 7 s lane B turns green. It stays green until the messages stop, then the normal cycle
@@ -139,8 +138,10 @@ sudo usermod -aG dialout,video pi
 
 Log out and back in, then set these under `pi` in `config/ambugreen.yaml`:
 
-- `camera_a`, `camera_b`: a webcam number, or a phone's stream address. `v4l2-ctl --list-devices`
-  lists the webcams: `/dev/video2` is number `2`.
+- `camera_a`, `camera_b`: for phones, the stream addresses. For webcams, use the paths that end in
+  `-video-index0`, shown by `ls /dev/v4l/by-path/*`. Each path names one USB socket, so always plug a
+  lane's webcam into the same one. Plain numbers such as `0` and `2` also work, but if one webcam is
+  missing at boot the other can take its number, and its ambulances would turn the wrong lane green.
 - `serial_port`: `ls /dev/ttyACM* /dev/ttyUSB*` shows the Uno's port.
 
 Try it by hand, and stop it with Ctrl+C:
