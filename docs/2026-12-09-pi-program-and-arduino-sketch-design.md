@@ -1,6 +1,6 @@
 # Pi program and Arduino sketch: design
 
-Date: 2026-12-09. Status: design approved in chat, written spec awaiting review.
+Date: 2026-12-09. Status: approved, then amended while planning (Uno power supply, repeated pictures).
 
 ## Intent
 
@@ -21,6 +21,8 @@ The wider rules come from `2026-11-27-ambulance-vision-model-design.md` and do n
 ## Assumptions
 
 - The Pi runs 64-bit Raspberry Pi OS and is connected to the Uno by USB.
+- The Uno has its own 9 V adapter. Powered only by the Pi's USB cable, it would go dark when that cable
+  or the Pi fails, instead of returning to the normal cycle.
 - Each LED has its own Arduino pin and a 220 Ω resistor, and lights when the pin is HIGH.
 - The cameras are not chosen yet. The design supports USB webcams and phone video streams.
 
@@ -38,7 +40,10 @@ The main loop runs at `pi.fps` (10 Hz):
 
 1. Take each lane's newest picture. With none yet, or one older than `frame_max_age_s`, the lane's
    score is `None`, which the decider already treats as a lost camera.
-2. Score the pictures with `TfliteClassifier` and pass the scores to `PriorityDecider`.
+2. Score the pictures with `TfliteClassifier` and pass the scores to `PriorityDecider`. If either lane
+   still shows the picture from the last decision, skip this step until a new one arrives or the lane
+   counts as lost. Otherwise one misread picture from a stuttering camera would count as the three
+   needed to confirm an ambulance.
 3. Every `heartbeat_period_s` (0.5 s), send `encode_message(...)` with the model's version.
 
 Only the main loop sends the message. If it hangs or crashes, the messages stop and the Uno falls
@@ -85,7 +90,7 @@ New dependencies: `opencv-python-headless` and `pyserial`.
 
 | Problem | Result |
 |---|---|
-| A camera freezes or unplugs | After 1 s its lane cannot get priority. The other lane works. The reader keeps reconnecting |
+| A camera freezes or unplugs | Decisions pause for up to 1 s, then its lane cannot get priority and the other lane works. The reader keeps reconnecting |
 | The USB cable to the Uno unplugs | After 2 s the Uno returns to the normal cycle. The Pi keeps reconnecting |
 | The Pi program crashes or hangs | After 2 s the Uno returns to the normal cycle. systemd restarts a crash; a hang needs a manual restart |
 | The message is garbled | The Uno ignores it |
