@@ -55,6 +55,8 @@ class PiSettings(BaseModel):
     fps: int
     camera_a: int | str  # webcam number, or a phone's stream address
     camera_b: int | str
+    serial_port: str
+    serial_baud: PositiveInt  # must match Serial.begin in the sketch
     frame_max_age_s: FiniteFloat  # a lane whose picture is older counts as lost
     reconnect_s: FiniteFloat  # wait between attempts to reopen a camera or the serial port
 
