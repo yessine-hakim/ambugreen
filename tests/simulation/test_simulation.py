@@ -12,4 +12,5 @@ def test_headless_run_grants_ambulance_and_no_false_green(
     report = run_simulation(config, fake_scorer, ambulance_images, normal_images)
     assert report.ambulances >= 1
     assert report.false_greens == 0
-    assert report.mean_delay_s is not None and report.mean_delay_s < 1.0
+    assert report.served == report.ambulances
+    assert report.mean_delay_s is not None and report.mean_delay_s < 5.0

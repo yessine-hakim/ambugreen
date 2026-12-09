@@ -18,7 +18,7 @@ from ambugreen.protocol import encode_message
 from ambugreen.schema import Lane, Light, PiMessage, VehicleKind
 from ambugreen.settings import Settings, get_settings
 from ambugreen.sim_scenarios import Scenario
-from ambugreen.uno import UnoController
+from ambugreen.uno import Phase, UnoController
 
 # Geometry in pixels, shared by movement and drawing (presentation scale, not behaviour to tune).
 WORLD_PX = 700
@@ -46,9 +46,10 @@ AMBULANCE_RGB = (246, 246, 246)
 class SimReport:
     ambulances: int  # ambulances that entered a camera zone
     false_greens: int  # priority requests sent for a lane with no ambulance on it
-    mean_delay_s: float | None  # camera-zone entry -> first p=<lane> line, None if none served
+    mean_delay_s: float | None  # camera-zone entry -> priority green, None if none served
     hits: int = 0  # distinct photos the model classified right
     misses: int = 0  # distinct photos the model classified wrong
+    served: int = 0  # ambulances that got a priority green
 
 
 @dataclass(slots=True)
@@ -275,24 +276,29 @@ def camera_step(world: World, now_s: float) -> None:
     world.priority = world.decider.update(now_s, world.scores)
 
 
-def record_line_metrics(world: World, now_s: float) -> None:
+def record_line_metrics(world: World) -> None:
     lane = world.priority
     if lane is not None and lane is not world.last_sent:
         waiting = [v for v in world.vehicles if v.lane is lane and v.ambulance and v.s < v.clear_s]
         if not waiting:
             world.false_greens += 1
+    world.last_sent = lane
+
+
+def record_priority_green(world: World, now_s: float) -> None:
+    if world.uno.phase is not Phase.PRIO_GREEN:
+        return
     for v in world.vehicles:
-        served = v.lane is lane and v.entered_s is not None and v.delay_s is None
-        if served and v.s < v.clear_s:
+        waiting = v.lane is world.uno.lane and v.entered_s is not None and v.delay_s is None
+        if waiting and v.s < v.clear_s:
             v.delay_s = now_s - v.entered_s
             world.delays.append(v.delay_s)
-    world.last_sent = lane
 
 
 def heartbeat_step(world: World, now_s: float) -> None:
     world.last_line = encode_message(PiMessage(world.model_version, world.priority))
     world.uno.on_line(now_s, world.last_line)
-    record_line_metrics(world, now_s)
+    record_line_metrics(world)
 
 
 def step(world: World, tick: int) -> None:
@@ -306,6 +312,7 @@ def step(world: World, tick: int) -> None:
     if tick % max(1, round(sim.tick_hz * pi.heartbeat_period_s)) == 0:
         heartbeat_step(world, now_s)
     world.uno.update(now_s)
+    record_priority_green(world, now_s)
 
 
 # ---------------------------------------------------------------- results
@@ -340,4 +347,4 @@ def model_tally(world: World) -> tuple[int, int]:
 def report(world: World) -> SimReport:
     hits, misses = model_tally(world)
     delay = mean(world.delays) if world.delays else None
-    return SimReport(world.ambulances, world.false_greens, delay, hits, misses)
+    return SimReport(world.ambulances, world.false_greens, delay, hits, misses, len(world.delays))

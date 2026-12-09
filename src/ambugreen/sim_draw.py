@@ -389,8 +389,8 @@ def stat_lines(world: World, view: View) -> list[str]:
     return [
         f"Scenario: {view.scenario_name or 'Free play'}",
         f"Speed: {speed}",
-        f"Ambulances seen: {world.ambulances}",
-        f"Mean delay: {delay}",
+        f"Ambulances given priority: {len(world.delays)} of {world.ambulances}",
+        f"Mean wait for green: {delay}",
         f"False greens: {world.false_greens}",
         f"Model on test photos: {hits} right, {misses} wrong",
     ]
@@ -450,8 +450,8 @@ def draw_end_card(surface: pygame.Surface, view: View, result: SimReport) -> Non
     surface.blit(view.big_font.render(title, True, INK), (rect.x + 24, rect.y + 18))
     delay = f"{result.mean_delay_s:.1f} s" if result.mean_delay_s is not None else "-"
     rows = [
-        f"Ambulances seen: {result.ambulances}",
-        f"Mean delay: {delay}",
+        f"Ambulances given priority: {result.served} of {result.ambulances}",
+        f"Mean wait for green: {delay}",
         f"False greens: {result.false_greens}",
         f"Model on test photos: {result.hits} right, {result.misses} wrong",
     ]

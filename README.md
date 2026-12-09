@@ -48,7 +48,8 @@ Test split: 138 maquette photos the model never trained on (39 ambulance, 99 nor
 - Int8 and float agree on 96.4% of test photos; int8 scoring higher is within noise (about 3 photos).
 - 2.4 ms per image on a PC CPU with one thread; not yet timed on the Pi.
 - A missed frame does not mean a missed ambulance: the Pi confirms over 3 frames in a row.
-- Headless 60 s simulation: 3 ambulances served, 0 false greens, 0.6 s mean delay.
+- Headless simulation: 116 of 120 ambulances given priority in an hour, 0 false greens, 1.3 s mean
+  wait for green.
 
 ### Limits
 

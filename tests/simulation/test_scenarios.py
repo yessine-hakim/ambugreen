@@ -28,6 +28,7 @@ def test_every_scenario_serves_its_ambulances(
     world = scenario_world(images, fake_scorer, scenario)
     result = run_headless(world, scenario.duration_s)
     assert result.ambulances == len(scenario.ambulances)
+    assert result.served == len(scenario.ambulances)
     assert result.false_greens == 0
     assert scenario_finished(world)
 
@@ -99,3 +100,22 @@ def test_scenario_run_ends_at_duration(images: Images, fake_scorer: Scorer) -> N
     result = run_headless(world, late.duration_s)
     assert result.ambulances == 0
     assert not scenario_finished(world)
+
+
+def test_delay_runs_until_the_priority_green(images: Images, fake_scorer: Scorer) -> None:
+    result = run_headless(scenario_world(images, fake_scorer, SCENARIOS[3]), 30.0)
+    assert result.mean_delay_s is not None
+    assert result.mean_delay_s >= 4.0  # yellow 3 s + all red 1 s
+
+
+def score_nothing(path: Path) -> float:
+    return 0.05
+
+
+@pytest.mark.parametrize("key", [1, 2, 3, 4])
+def test_missed_ambulances_are_not_served(images: Images, key: int) -> None:
+    scenario = SCENARIOS[key]  # in scenario 1 the ambulance drives through on an ordinary green
+    result = run_headless(scenario_world(images, score_nothing, scenario), scenario.duration_s)
+    assert result.ambulances == len(scenario.ambulances)
+    assert result.served == 0
+    assert result.mean_delay_s is None

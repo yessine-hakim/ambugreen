@@ -57,8 +57,8 @@ We want it to be two things:
      cool-down that follows the first one's release. The caption shows the cool-down, then the
      second ambulance is served, either by the normal cycle or once the cool-down ends.
 - An end card when a scenario finishes or the run's time is up. It shows:
-  - ambulances served
-  - mean delay
+  - ambulances given priority, out of those seen
+  - mean wait for green
   - false greens
   - the model's hits and misses on the distinct photos it was shown
 

@@ -13,6 +13,7 @@ from ambugreen.sim_draw import (
     make_view,
     paint_vehicle,
     scenario_keys,
+    stat_lines,
 )
 from ambugreen.sim_scenarios import SCENARIOS
 from ambugreen.sim_world import (
@@ -65,3 +66,13 @@ def test_scenario_keys_name_every_scenario_in_key_order() -> None:
 
 def test_help_lists_each_scenario_key() -> None:
     assert ("3", SCENARIOS[3].name) in KEY_HELP
+
+
+def test_panel_shows_ambulances_served_and_wait_for_green(
+    images: tuple[list[Path], list[Path]], fake_scorer: Callable[[Path], float]
+) -> None:
+    world = make_world(fake_scorer, images[0], images[1], seed=3, ambulance_every_s=1e9)
+    world.ambulances, world.delays = 2, [4.2]
+    lines = stat_lines(world, make_view())
+    assert "Ambulances given priority: 1 of 2" in lines
+    assert "Mean wait for green: 4.2 s" in lines
