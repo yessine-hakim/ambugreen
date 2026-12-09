@@ -127,7 +127,8 @@ Per lane, on every frame:
 3. **Release** once the score has stayed below a lower release threshold for 3 s. The
    Uno also caps a green at 30 s.
 4. **Two lanes at once:** the first lane confirmed wins. The other waits until the
-   first is released.
+   first is released, or has held priority for 30 s. A lane given up after 30 s cannot request
+   again until its score has dropped and it has been released.
 5. **Cool-down:** after a release, a lane cannot request priority again for 10 s
    (cahier value).
 6. A lane whose camera stream is lost never requests priority.

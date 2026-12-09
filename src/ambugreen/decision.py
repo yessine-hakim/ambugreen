@@ -54,15 +54,28 @@ class LaneTracker:
 
 
 class PriorityDecider:
-    """Arbitrates between lanes: the first confirmed lane keeps priority until it releases."""
+    """Arbitrates between lanes: the first confirmed lane keeps priority until it releases.
+
+    A lane that holds priority too long (a stuck camera) is given up until it releases.
+    """
 
     def __init__(self, settings: DecisionSettings) -> None:
+        self.settings = settings
         self.trackers = {lane: LaneTracker(settings) for lane in Lane}
         self.active: Lane | None = None
+        self.active_since = 0.0
+        self.exhausted: set[Lane] = set()
 
     def update(self, now_s: float, scores: dict[Lane, float | None]) -> Lane | None:
-        requesting = [lane for lane in Lane if self.trackers[lane].update(now_s, scores.get(lane))]
+        confirmed = [lane for lane in Lane if self.trackers[lane].update(now_s, scores.get(lane))]
+        self.exhausted &= set(confirmed)
+        held_s = now_s - self.active_since
+        if self.active is not None and held_s >= self.settings.max_request_s - TIME_EPS_S:
+            self.exhausted.add(self.active)
+        requesting = [lane for lane in confirmed if lane not in self.exhausted]
         if self.active not in requesting:
             requesting.sort(key=lambda lane: self.trackers[lane].confirmed_at)
             self.active = requesting[0] if requesting else None
+            # not confirmed_at: a lane that had to wait still gets its full turn
+            self.active_since = now_s
         return self.active

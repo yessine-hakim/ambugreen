@@ -39,6 +39,7 @@ class DecisionSettings(BaseModel):
     release_after_s: FiniteFloat
     cooldown_s: FiniteFloat
     confirm_frames: int
+    max_request_s: FiniteFloat  # longest a lane holds priority before the Pi gives up on it
 
 
 class UnoSettings(BaseModel):

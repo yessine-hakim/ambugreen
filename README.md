@@ -19,7 +19,8 @@ When an ambulance is confirmed, the Pi tells an Arduino Uno to give its lane a g
 1. **Camera:** one frame per lane, as RGB pixels.
 2. **Model (Pi):** the int8 MobileNetV2 scores how likely the frame is to show an ambulance.
 3. **Decision (Pi):** a lane is confirmed after 3 frames in a row at 0.5 or above. It is released
-   once the score stays under 0.3 for 3 s, followed by a 10 s cool-down.
+   once the score stays under 0.3 for 3 s, followed by a 10 s cool-down. A lane that holds priority
+   for 30 s is given up until it is released, so a stuck camera cannot block the other lane.
 4. **Serial line (Pi → Uno):** `HB v=<model version> p=<A|B|->` names the lane with priority, or none.
 5. **Lights (Uno):** a state machine clears the other lane (yellow, then all red), gives the priority
    lane green, and returns to the normal cycle through yellow and all red.

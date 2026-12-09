@@ -1,6 +1,10 @@
+import pytest
+
 from ambugreen.decision import PriorityDecider
-from ambugreen.schema import Lane
+from ambugreen.protocol import encode_message
+from ambugreen.schema import Lane, PiMessage
 from ambugreen.settings import get_settings
+from ambugreen.uno import Phase, UnoController
 
 FRAME_S = 0.1
 
@@ -69,3 +73,37 @@ def test_lost_stream_drops_priority() -> None:
     feed = Feed()
     feed.run(0.3, 0.9)
     assert feed.step(None) is None
+
+
+def test_stuck_lane_yields_and_waiting_lane_gets_a_full_turn() -> None:
+    feed = Feed()
+    feed.run(0.3, 0.9)  # A takes priority at t = 0.2
+    assert feed.run(29.9, 0.9, 0.9) is Lane.A
+    assert feed.step(0.9, 0.9) is Lane.B  # t = 30.2
+    assert feed.run(29.9, 0.9, 0.9) is Lane.B
+    assert feed.step(0.9, 0.9) is None  # both stuck: normal cycle
+
+
+def test_stuck_lane_can_request_again_after_it_recovers() -> None:
+    feed = Feed()
+    feed.run(0.3, 0.9)
+    assert feed.run(30.0, 0.9) is None
+    assert feed.run(5.0, 0.9) is None  # still stuck: not requested again
+    feed.run(3.1, 0.1)  # released on the last frame
+    assert feed.run(9.9, 0.9) is None  # cool-down
+    assert feed.run(0.5, 0.9) is Lane.A
+
+
+def test_stuck_lane_does_not_keep_the_other_lane_from_its_green() -> None:
+    feed = Feed()
+    uno = UnoController(get_settings().uno)
+    b_green_at: float | None = None
+    while feed.now < 40 and b_green_at is None:
+        now, send = feed.now, feed.frame % 5 == 0
+        lane = feed.step(0.9, 0.9 if now >= 10 else 0.0)
+        if send:
+            uno.on_line(now, encode_message(PiMessage("test", lane)))
+        uno.update(now)
+        if uno.phase is Phase.PRIO_GREEN and uno.lane is Lane.B:
+            b_green_at = now
+    assert b_green_at == pytest.approx(34.6)
