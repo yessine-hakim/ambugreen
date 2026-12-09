@@ -67,7 +67,7 @@ class PriorityDecider:
         self.exhausted: set[Lane] = set()
 
     def update(self, now_s: float, scores: dict[Lane, float | None]) -> Lane | None:
-        confirmed = [lane for lane in Lane if self.trackers[lane].update(now_s, scores.get(lane))]
+        confirmed = [lane for lane in Lane if self._confirmed(now_s, lane, scores.get(lane))]
         self.exhausted &= set(confirmed)
         held_s = now_s - self.active_since
         if self.active is not None and held_s >= self.settings.max_request_s - TIME_EPS_S:
@@ -79,3 +79,8 @@ class PriorityDecider:
             # not confirmed_at: a lane that had to wait still gets its full turn
             self.active_since = now_s
         return self.active
+
+    def _confirmed(self, now_s: float, lane: Lane, score: float | None) -> bool:
+        if score is None and lane in self.exhausted:
+            return True  # a lost frame is not a release: the lane stays given up
+        return self.trackers[lane].update(now_s, score)

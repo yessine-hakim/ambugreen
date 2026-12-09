@@ -107,3 +107,14 @@ def test_stuck_lane_does_not_keep_the_other_lane_from_its_green() -> None:
         if uno.phase is Phase.PRIO_GREEN and uno.lane is Lane.B:
             b_green_at = now
     assert b_green_at == pytest.approx(34.6)
+
+
+def test_lost_frame_does_not_bring_a_stuck_lane_back() -> None:
+    feed = Feed()
+    feed.run(0.3, 0.9)
+    assert feed.run(30.0, 0.9) is None  # given up
+    feed.run(0.2, None)
+    assert feed.run(5.0, 0.9) is None
+    feed.run(3.1, 0.1)  # a real release still lets it recover
+    assert feed.run(9.9, 0.9) is None
+    assert feed.run(0.5, 0.9) is Lane.A
